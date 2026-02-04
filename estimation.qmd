@@ -31,17 +31,15 @@ library(marginaleffects)
 
 ## Rebuilding after conflict
 
-Countries emerging from civil conflict face an extraordinary number of economic, political, and social hurdles to restoration. In *The economic benefits of justice: Post-conflict justice and foreign direct investment*, @appel2012 explore a serious economic challenge these countries face.
-
-Post-conflict countries' economies are often decimated. It can take years before they re-establish the ability to produce goods and services needed by their citizens. As such, they often have a desperate need for foreign capital. However, post-conflict countries can be very unstable places to operate, making them unattractive places to invest. Appel and Loyal explore one tool that leaders of post-conflict countries can use to assuage foreign investors doubts: post-conflict justice (PCJ) institutions.
+Post-conflict countries' economies are often decimated. It can take years before they re-establish the ability to produce goods and services needed by their citizens. As such, they often have a desperate need for foreign capital. However, post-conflict countries can be very unstable places to operate, making them unattractive places to invest. In *The economic benefits of justice: Post-conflict justice and foreign direct investment*, @appel2012 explore one tool that leaders of post-conflict countries can use to assuage foreign investors doubts: post-conflict justice (PCJ) institutions.
 
 In their words:
 
 > "While leaders of post-conflict states have strong incentives for trying to attract international investments, multinational corporations (MNCs) may view these states as high-risk since the reoccurrence of violence in the aftermath of civil conflict is common. Consequently, leaders of post-conflict states desperate to receive FDI to help ignite their stalled economies must convince MNCs that their state is a stable and secure place to invest in... \[T\]his article argues that post-conflict justice (PCJ) institutions can help post-conflict states attract investment. The domestic and reputation costs associated with implementing PCJ allow states to send a costly and credible signal to international investors about the state's willingness to pursue the successful reconstruction of the post-conflict zone. Under these conditions, uncertainty is lessened and foreign investors can feel more confident about making investments. Postconflict states, therefore, that choose to implement PCJ are more likely to receive higher levels of FDI compared with post-conflict states that refrain from implementing these institutions". [@appel2012, p.685]
 
-@appel2012 hypothesize that post-conflict states that implement PCJ are more likely to receive higher levels of FDI compared with post-conflict states that do not. To start, let's see if this is true.
+Appel and Loyle hypothesize that post-conflict states that implement PCJ are more likely to receive higher levels of FDI compared with post-conflict states that do not have these institutions. To start, let's see if this is true.
 
-The `ebj` data set in `polisciols` contains the data used in their analysis. They analyse the 10-year post-conflict period of all internal armed conflicts, including internationalized conflicts, in developing nations that occurred between 1970 to 2001. Each row in their data set provides information on the post-conflict period of each of the 95 civil conflicts that occurred over this time period.
+The `ebj` data set in the `polisciols` R package contains the data used in their analysis. They analyse the 10-year post-conflict period of all internal armed conflicts, including internationalized conflicts, that occurred between 1970 to 2001 in developing nations. Each row in their data set provides information on the post-conflict period of each of the 95 civil conflicts that occurred over this time period.
 
 ::: callout-note
 For the definition of each variable included in the data set, run `?ebj`.
@@ -71,7 +69,7 @@ ggplot(ebj, aes(x = net_fdi_inflows)) +
   scale_x_continuous(labels = dollar)
 ```
 
-Most post-conflict periods are clustered close to zero dollars. This indicates that these post-conflict states had almost as much FDI outflow as inflow (or perhaps, there was very little FDI occurring). However, there appear to be some unusually large net FDI inflows: three small bars sit separated from the group. Let's identify those so we can keep track of them:
+Most post-conflict periods are clustered close to a few thousand dollars. This indicates that these post-conflict states had almost as much FDI outflow as inflow (or perhaps, there was very little FDI occurring). However, there appear to be some unusually large net FDI inflows: three small bars sit away from the group. Let's identify those so we can keep track of them:
 
 ```{r}
 
@@ -84,7 +82,6 @@ Outliers, such as these, tend to influence the **mean**. Because linear regressi
 It is also useful to identify a few numbers that help define our understanding of the distribution of this variable. The **five-number summary** is a common approach.
 
 ```{r}
-
 skimr::skim(ebj$net_fdi_inflows)
 ```
 
@@ -117,10 +114,9 @@ Although our sample is far from balanced, we have a good number of post-conflict
 
 ## Exploring the relationship between two variables
 
-Again, @appel2012 hypothesize that post-conflict states that implement PCJ are more likely to receive higher levels of FDI compared with post-conflict states that do not. We can now test that directly.
+Again, @appel2012 hypothesize that post-conflict states that implement PCJ are more likely to receive higher levels of FDI compared with post-conflict states that do not. We can see if, historically, the 18 post-conflict states with PCJs tended to have higher net FDI inflows than the 77 without these institutions.
 
 ```{r}
-
 mean_summary <- ebj |> 
   group_by(pcj) |> 
   summarise(n = n(), 
@@ -132,7 +128,7 @@ mean_summary <- ebj |>
 mean_summary
 ```
 
-Looking good! Countries with PCJs pulled an average of `r mean_summary |> slice(2) |> pull(avg_net_fdi_inflows)` whereas countries without PCJs pulled in only `r mean_summary |> slice(1) |> pull(avg_net_fdi_inflows)` on average. Appel and Loyle are definitely on to something.
+Looking good! On average, countries with PCJs pulled in `r mean_summary |> slice(2) |> pull(avg_net_fdi_inflows)` of net FDI whereas countries without PCJs pulled in only `r mean_summary |> slice(1) |> pull(avg_net_fdi_inflows)`. Appel and Loyle might be on to something.
 
 The average is a useful summary of our data, but we lose a lot of information when we look at it alone. Let's look at the distribution of net FDI inflows across the different categories of our independent variable to double check that the average is representative of our groups. We should always do this, but we are on high alert because of those outliers we identified above.
 
@@ -165,7 +161,7 @@ ebj |>
 
 The difference still holds and is large: on average, countries with PCJs brought in roughly four times the net FDI than those without PCJs. Our sample size has shrunk: we are now make assessments based on only 17 post-conflict countries. But the pattern still holds.
 
-From now on, I will run one analysis using the whole sample and one excluding these outliers. Typically, you would include the second approach in your appendix as a sensitivity check to appease the infamous Reviewer Number Three (or grumpy old me, when marking your homework).
+From now on, I will run the analysis using the whole sample. Typically, you would include an analysis without the outliers in your appendix as a sensitivity check to appease the infamous Reviewer Number Three (or grumpy old me, when marking your homework).
 
 ## Linear regression is just fancy averaging
 

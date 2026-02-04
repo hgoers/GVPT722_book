@@ -1,5 +1,6 @@
 project:
   type: book
+  output-dir: docs
 
 book:
   title: "GVPT722: Advanced Quantitative Methods For Political Science"
@@ -20,5 +21,9 @@ format:
       - brand
   pdf:
     documentclass: scrreprt
+    include-in-header:
+      text: |
+        \usepackage{tabularray}
+        \usepackage{siunitx}
 
 editor: visual
