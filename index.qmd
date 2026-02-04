@@ -1,0 +1,5 @@
+# Welcome {.unnumbered}
+
+This book will guide your learning of general linear regression in social science. This is the workhorse of empirical analysis in political science (and social sciences more generally). Your ability to fit, interpret, and critically evaluate these models is vital to your ability to engage with and contribute to our knowledge of political behavior.
+
+My approach is to gently introduce you to these complicated concepts. I avoid abstraction. I illustrate each concepts using real-world data. To access these data, please install the `polisciols` R package, which houses a series of cleaned data sets using in published political science research. More information about the package and instructions on how to install it can be found here: <https://github.com/hgoers/polisciols>.

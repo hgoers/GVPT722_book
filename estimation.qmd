@@ -1,0 +1,286 @@
+---
+title: "Estimation"
+execute: 
+  warning: false
+---
+
+This section re-introduces you to linear regression. By its end, your knowledge of how to do the following will be refreshed:
+
+-   Measure the distribution of a single continuous or categorical variable
+
+-   Explore the relationship between a continuous and categorical variable
+
+-   Fit a linear regression model
+
+-   Interpret the coefficients of a linear regression of observational data
+
+-   Interpret the statistical significance of those coefficients
+
+-   Account for confounders
+
+To follow along, you will need to load the following packages into your R session:
+
+```{r}
+library(tidyverse)
+library(polisciols)
+library(scales)
+library(modelsummary)
+library(broom)
+library(marginaleffects)
+```
+
+## Rebuilding after conflict
+
+Countries emerging from civil conflict face an extraordinary number of economic, political, and social hurdles to restoration. In *The economic benefits of justice: Post-conflict justice and foreign direct investment*, @appel2012 explore a serious economic challenge these countries face.
+
+Post-conflict countries' economies are often decimated. It can take years before they re-establish the ability to produce goods and services needed by their citizens. As such, they often have a desperate need for foreign capital. However, post-conflict countries can be very unstable places to operate, making them unattractive places to invest. Appel and Loyal explore one tool that leaders of post-conflict countries can use to assuage foreign investors doubts: post-conflict justice (PCJ) institutions.
+
+In their words:
+
+> "While leaders of post-conflict states have strong incentives for trying to attract international investments, multinational corporations (MNCs) may view these states as high-risk since the reoccurrence of violence in the aftermath of civil conflict is common. Consequently, leaders of post-conflict states desperate to receive FDI to help ignite their stalled economies must convince MNCs that their state is a stable and secure place to invest in... \[T\]his article argues that post-conflict justice (PCJ) institutions can help post-conflict states attract investment. The domestic and reputation costs associated with implementing PCJ allow states to send a costly and credible signal to international investors about the state's willingness to pursue the successful reconstruction of the post-conflict zone. Under these conditions, uncertainty is lessened and foreign investors can feel more confident about making investments. Postconflict states, therefore, that choose to implement PCJ are more likely to receive higher levels of FDI compared with post-conflict states that refrain from implementing these institutions". [@appel2012, p.685]
+
+@appel2012 hypothesize that post-conflict states that implement PCJ are more likely to receive higher levels of FDI compared with post-conflict states that do not. To start, let's see if this is true.
+
+The `ebj` data set in `polisciols` contains the data used in their analysis. They analyse the 10-year post-conflict period of all internal armed conflicts, including internationalized conflicts, in developing nations that occurred between 1970 to 2001. Each row in their data set provides information on the post-conflict period of each of the 95 civil conflicts that occurred over this time period.
+
+::: callout-note
+For the definition of each variable included in the data set, run `?ebj`.
+:::
+
+```{r}
+glimpse(ebj)
+```
+
+For now, we are going to focus on their outcome of interest – net FDI inflows – and their primary explanatory (or independent) variable – whether a PCJ exists.
+
+## Exploring a single continuous variable
+
+Let's start by looking at the distribution of net FDI inflows across all post-conflict states. We want to better understand what typically occurred across all post-conflict states. What amount did these states normally bring in? Did they tend to bring in the same amount of money, or do we see a lot of variation?
+
+A **histogram** is a great way to visualize the distributions of continuous variables. It organizes data points into consecutive, non-overlapping intervals called "bins". The height of each bar represents the count of data points falling within that specific range. @fig-fdi-dist shows the distribution of net FDI across our periods of interest.
+
+```{r}
+#| label: fig-fdi-dist
+#| fig-cap: "The distribution of net FDI inflows in the 10-year period following internal conflict that occurred between 1970 and 2001."
+
+ggplot(ebj, aes(x = net_fdi_inflows)) + 
+  geom_histogram() + 
+  theme_minimal() + 
+  labs(x = "Net FDI inflows",
+       y = "Count") + 
+  scale_x_continuous(labels = dollar)
+```
+
+Most post-conflict periods are clustered close to zero dollars. This indicates that these post-conflict states had almost as much FDI outflow as inflow (or perhaps, there was very little FDI occurring). However, there appear to be some unusually large net FDI inflows: three small bars sit separated from the group. Let's identify those so we can keep track of them:
+
+```{r}
+
+ebj |> 
+  filter(net_fdi_inflows > 5000)
+```
+
+Outliers, such as these, tend to influence the **mean**. Because linear regression is just fancy averaging, our regression results can also be influenced by them. We will keep an eye on them as we progress.
+
+It is also useful to identify a few numbers that help define our understanding of the distribution of this variable. The **five-number summary** is a common approach.
+
+```{r}
+
+skimr::skim(ebj$net_fdi_inflows)
+```
+
+On average, post-conflict states pulled in `r dollar(mean(ebj$net_fdi_inflows))` of net FDI in the 10-year period following conflict. There was a fair bit of variation around this mean, with a standard deviation of `r dollar(sd(ebj$net_fdi_inflows))`. The country with the smallest net FDI inflow had `r dollar(min(ebj$net_fdi_inflows))` and the country with the highest pulled in `r dollar(max(ebj$net_fdi_inflows))`.
+
+## Exploring a single categorical variable
+
+Next, let's look at how many post-conflict states instituted PCJs. We want to make sure we have sufficient information about all categories of this variable. If only one or two states instituted PCJs, we probably don't have enough information about them to make any grand conclusions about their effect on net FDI inflows.
+
+A **bar chart** provides a useful visualization of the distribution of a categorical variable. @fig-pcj-dist shows the count of post-conflict states with PCJ institutions compared to the count of those without them.
+
+```{r}
+#| label: fig-pcj-dist
+#| fig-cap: "Count of post-conflict states with and without PCJ institutions."
+
+ggplot(ebj, aes(x = pcj)) +
+  geom_bar() + 
+  geom_text(
+    stat = "count", 
+    aes(label = after_stat(count)), 
+    vjust = -0.5, 
+    size = 5
+  ) + 
+  theme_minimal() + 
+  labs(x = "PCJ institutions present",
+       y = "Count")
+```
+
+Although our sample is far from balanced, we have a good number of post-conflict states with and without PCJs. We should bear in mind that the **modal outcome** (most common outcome) is no institutions.
+
+## Exploring the relationship between two variables
+
+Again, @appel2012 hypothesize that post-conflict states that implement PCJ are more likely to receive higher levels of FDI compared with post-conflict states that do not. We can now test that directly.
+
+```{r}
+
+mean_summary <- ebj |> 
+  group_by(pcj) |> 
+  summarise(n = n(), 
+            avg_net_fdi_inflows = mean(net_fdi_inflows)) |> 
+  ungroup() |> 
+  mutate(diff = avg_net_fdi_inflows - lag(avg_net_fdi_inflows),
+         across(avg_net_fdi_inflows:diff, dollar))
+
+mean_summary
+```
+
+Looking good! Countries with PCJs pulled an average of `r mean_summary |> slice(2) |> pull(avg_net_fdi_inflows)` whereas countries without PCJs pulled in only `r mean_summary |> slice(1) |> pull(avg_net_fdi_inflows)` on average. Appel and Loyle are definitely on to something.
+
+The average is a useful summary of our data, but we lose a lot of information when we look at it alone. Let's look at the distribution of net FDI inflows across the different categories of our independent variable to double check that the average is representative of our groups. We should always do this, but we are on high alert because of those outliers we identified above.
+
+@fig-fdi-pcj-dist shows the distribution of net FDI inflows by whether the country had a PCJ institution. The majority of countries with PCJ institutions do appear to have higher net FDI inflows compared to those without (see the red peak sitting close to zero and the blue peak sitting just to the right of it). The red peak is so much taller than the blue peak because of our imbalanced sample: we have many more non-PCJ countries than we have PCJ countries.
+
+```{r}
+#| label: fig-fdi-pcj-dist
+#| fig-cap: "The distribution of net FDI inflows by whether the country had a PCJ institution."
+
+ggplot(ebj, aes(x = net_fdi_inflows, fill = pcj)) + 
+  geom_density(alpha = 0.75) + 
+  theme_minimal() +
+  theme(legend.position = "top") + 
+  labs(x = "Net FDI inflow",
+       y = "Density",
+       fill = "PCJ") + 
+  scale_x_continuous(labels = dollar) + 
+  scale_fill_manual(values = c("darkred", "steelblue"))
+```
+
+Both groups have some small peaks sitting at unusually high values, but the country with PCJs sitting at around \$25,000 in net FDI inflows (Russia) is so far from the pack that I worry it is significantly exaggerating the difference between the average net FDI inflows. Let's exclude outliers (those sitting above \$5,000) and check that countries with PCJs still have higher net FDI inflows:
+
+```{r}
+ebj |> 
+  filter(net_fdi_inflows < 5000) |> 
+  group_by(pcj) |> 
+  summarise(n = n(), 
+            avg_net_fdi_inflows = dollar(mean(net_fdi_inflows)))
+```
+
+The difference still holds and is large: on average, countries with PCJs brought in roughly four times the net FDI than those without PCJs. Our sample size has shrunk: we are now make assessments based on only 17 post-conflict countries. But the pattern still holds.
+
+From now on, I will run one analysis using the whole sample and one excluding these outliers. Typically, you would include the second approach in your appendix as a sensitivity check to appease the infamous Reviewer Number Three (or grumpy old me, when marking your homework).
+
+## Linear regression is just fancy averaging
+
+Linear regression *is* just fancy averaging. In fact, with one variable, there is nothing fancy about it:
+
+```{r}
+#| label: tbl-one
+#| tbl-cap: "Linear regression of net FDI inflows in the 10-year period following internal conflict."
+
+m <- lm(net_fdi_inflows ~ pcj, data = ebj)
+
+modelsummary(m, 
+             gof_map = c("nobs", "r.squared"),
+             coef_rename = c("pcjPCJ institutions" = "PCJ institution present"))
+```
+
+Once again:
+
+```{r}
+mean_summary
+```
+
+On average, countries with PCJ institutions pulled in `r mean_summary |> slice(2) |> pull(diff)` more in net FDI inflows in the 10-years following internal conflict compared to those without a PCJ institution. The coefficient of the *PCJ institution present* variable in @tbl-one is the difference between the means of our two groups (found in the `diff` column of the `mean_summary` above).
+
+## But is this just noise?
+
+I am being a little unfair to linear regression. We can answer a few more useful questions using it than we can by finding the difference of means between groups of interest. For example, we can measure how likely we would be to observe the difference of means that we do if, in fact, there was no real difference in these means. The world is a noisy and random place: toss a fair coin 10 times and you probably won't get five heads and five tails. How can we distinguish this noise from true signals or patterns in our data?
+
+We observed a difference of `r mean_summary |> slice(2) |> pull(diff)` in the average net FDI inflows of our two groups. If this difference was actually equal to zero, we would observe a difference of `r mean_summary |> slice(2) |> pull(diff)` or larger in `r tidy(m) |> slice(2) |> pull(p.value) |> percent()` of an infinite number of identical trials.[^estimation-1] So, if I say that this difference exists – that countries with PCJs tend to have substantially higher net FDI inflows in the 10-year period post-conflict than those without PCJs – I am liable to be wrong `r tidy(m) |> slice(2) |> pull(p.value) |> percent()` of the time. I am happy to take that risk. In empirical research, we tend to be happy with the risk that we are wrong up to 5% of the time.
+
+[^estimation-1]: For a more in-depth explanation of this logic and test, please revisit [GVPT622: Hypothesis Testing II](https://hgoers.github.io/GVPT622/content/08_hypothesis_testing.html#difference-of-means).
+
+Where did I get this? The model summary provided by `broom::tidy()` (or `summary()` in base R), provides the p-value, which is represents the probability of obtaining test results at least as extreme as the ones observed, assuming the null hypothesis (there is no difference between the means of our two groups) is true. `r tidy(m) |> slice(2) |> pull(p.value) |> round(4)` translates into `r tidy(m) |> slice(2) |> pull(p.value) |> percent()`.
+
+```{r}
+tidy(m)
+```
+
+## But what if something else is going on?
+
+@appel2012 argue "that post-conflict justice (PCJ) institutions can help post-conflict states attract investment. The domestic and reputation costs associated with implementing PCJ allow states to send a costly and credible signal to international investors about the state's willingness to pursue the successful reconstruction of the post-conflict zone. Under these conditions, uncertainty is lessened and foreign investors can feel more confident about making investments." They demonstrated that countries with PCJ institutions did indeed tend to bring in higher net FDI inflows than those without PCJs.
+
+But what if some other variable influences both net FDI inflows and whether a country institutes a PCJ in the 10-year period following internal conflict. For example, countries with wealthy populations tend to make more attractive destinations for FDI. Individuals are more likely to buy products or services provided by foreign firms if they have money in their pockets. Further, wealthier citizens tend to be more able to put pressure on their governments to enact policies that protect their interests. PCJ institutions tend to hold new governments to account for their actions in conflicts, including violence committed against their new polity. We might, therefore, observe higher net FDI inflows and a greater prevalence of PCJs in countries that have wealthier citizens.[^estimation-2][^estimation-3]
+
+[^estimation-2]: @johnson2024 have the best explanation of their control variables I have come across in an academic paper. Read from the paragraph starting with the sentence "As we discussed above, alliances are not formed randomly" in the **Research Design** section for the gold-standard in writing about confounders and controls.
+
+[^estimation-3]: Andrew Heiss's explanation of confounders is the best I have come across. You only need to watch his lecture once to gain valuable intuition about these important factors. See the video [here](https://www.youtube.com/watch?v=_qs_1B4ySWY&list=PLS6tnpTr39sFVrHdTifzlyS9dsJjhEhsF). This is from his graduate-level course [Program Evaluation for Public Service](https://evalsp25.classes.andrewheiss.com/) at Georgia State University.
+
+We can tease out the role PCJs and wealth play by controlling for weath in our model.
+
+```{r}
+#| label: tbl-two
+#| tbl-cap: "Linear regression of net FDI inflows in the 10-year period following internal conflict."
+#| code-fold: true
+
+m <- lm(net_fdi_inflows ~ pcj + gdp_per_capita, data = ebj)
+
+modelsummary(m, 
+             gof_map = c("nobs", "r.squared"),
+             stars = T,
+             coef_rename = c("pcjPCJ institutions" = "PCJ institution present",
+                             "gdp_per_capita" = "GDP per capita"))
+```
+
+By including a measure of citizens' wealth (GDP per capita), we can examine the difference between average net FDI inflows of states with and without PCJ institutions while holding wealth constant. We can see that, holding GDP per capita constant, countries with PCJs brought in `r tidy(m) |> slice(2) |> pull(estimate) |> dollar()` more in net FDI than countries without PCJs on average.
+
+::: callout-note
+Although it might be tempting to interpret the GDP per capita coefficient estimate, you should not interpret the marginal effects of control variables. According to @hünermund2025, "even valid controls are possibly endogenous and represent a combination of several different causal mechanisms operating jointly on the outcome, which is hard to interpret theoretically."
+:::
+
+This relationship holds when we include all control variables used by Appel and Loyle. It even holds when we remove the outliers (which I will leave as an exercise for you to do).
+
+```{r}
+#| label: tbl-three
+#| tbl-cap: "Linear regression of net FDI inflows in the 10-year period following internal conflict."
+#| code-fold: true
+
+m <- lm(net_fdi_inflows ~ pcj + gdp_per_capita + gdp + gdp_per_capita_growth + 
+          ex_rate_fluc + cap_account_openness + labor + f_life_exp + polity2 + 
+          pol_constraints + conflict_duration + damage + peace_agreement + 
+          victory + cold_war, 
+        data = ebj)
+
+modelsummary(m, 
+             gof_map = c("nobs", "r.squared"),
+             stars = T,
+             coef_rename = c("pcjPCJ institutions" = "PCJ institution present",
+                             "gdp_per_capita" = "GDP per capita",
+                             "gdp" = "GDP",
+                             "gdp_per_capita_growth" = "GDP per capita growth",
+                             "ex_rate_fluc" = "Exchange rate fluctuation",
+                             "cap_account_openness" = "Capital account openness",
+                             "labor" = "Labor force participation",
+                             "f_life_exp" = "Female life expectancy",
+                             "polity2" = "Democracy score",
+                             "pol_constraints" = "Political constraints",
+                             "conflict_duration" = "Conflict duration",
+                             "damage" = "Pre-conflict GDP lost",
+                             "peace_agreementPeace agreement" = "Peace agreement",
+                             "victoryVictory" = "Decisive victory",
+                             "cold_warCold War" = "Cold War"))
+```
+
+Holding all else constant, @appel2012 find that countries with PCJs brought in `r tidy(m) |> slice(2) |> pull(estimate) |> dollar()` more in net FDI than countries without PCJs on average. This difference is statistically significant.
+
+Point estimates do not communicate the full range of plausible outcomes post-conflict countries can expect to experience. You can use `marginaleffects::plot_predictions()` to plot the range of plausible net FDI inflows our model predicts countries with and without PCJs to pull in during the 10-year period post-conflict.
+
+```{r}
+plot_predictions(m, condition = "pcj") + 
+  theme_minimal() + 
+  labs(x = "PCJ institutions",
+       y = "Predicted net FDI inflows") + 
+  scale_y_continuous(labels = dollar)
+```
+
+## Summary
+
+Linear regressions allow us to tease out relationships between our variables of interests. They allow us to explore pattens in the history of political behavior to inform our expectations about the future. Further, they lets us see if our theories appear to be playing out in the messy real world.
