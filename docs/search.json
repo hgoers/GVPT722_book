@@ -94,7 +94,7 @@
     "href": "estimation.html#summary",
     "title": "1  Estimation",
     "section": "1.8 Summary",
-    "text": "1.8 Summary\nLinear regressions allow us to tease out relationships between our variables of interests. They allow us to explore pattens in the history of political behavior to inform our expectations about the future. Further, they lets us see if our theories appear to be playing out in the messy real world.\n\n\n\n\nAppel, Benjamin J, and Cyanne E Loyle. 2012. “The Economic Benefits of Justice: Post-Conflict Justice and Foreign Direct Investment.” Journal of Peace Research 49 (5): 685–99. https://www.jstor.org/stable/41721633.\n\n\nHünermund, Paul, and Beyers Louw. 2025. “On the Nuisance of Control Variables in Causal Regression Analysis.” Organizational Research Methods 28 (1): 138–51. https://doi.org/10.1177/10944281231219274.\n\n\nJohnson, Jesse C, Brett Ashley Leeds, and Burcu Savun. 2024. “Alliances and Civil War Intervention.” International Studies Quarterly 68 (4): sqae128. https://doi.org/10.1093/isq/sqae128.",
+    "text": "1.8 Summary\nLinear regressions allow us to tease out relationships between our variables of interests. They allow us to explore patterns in the history of political behavior to inform our expectations about the future. Further, they lets us see if our theories appear to be playing out in the messy real world.\n\n\n\n\nAppel, Benjamin J, and Cyanne E Loyle. 2012. “The Economic Benefits of Justice: Post-Conflict Justice and Foreign Direct Investment.” Journal of Peace Research 49 (5): 685–99. https://www.jstor.org/stable/41721633.\n\n\nHünermund, Paul, and Beyers Louw. 2025. “On the Nuisance of Control Variables in Causal Regression Analysis.” Organizational Research Methods 28 (1): 138–51. https://doi.org/10.1177/10944281231219274.\n\n\nJohnson, Jesse C, Brett Ashley Leeds, and Burcu Savun. 2024. “Alliances and Civil War Intervention.” International Studies Quarterly 68 (4): sqae128. https://doi.org/10.1093/isq/sqae128.",
     "crumbs": [
       "<span class='chapter-number'>1</span>  <span class='chapter-title'>Estimation</span>"
     ]
@@ -117,6 +117,26 @@
     "text": "Appel, Benjamin J, and Cyanne E Loyle. 2012. “The Economic\nBenefits of Justice: Post-Conflict Justice and Foreign Direct\nInvestment.” Journal of Peace Research 49 (5): 685–99.\nhttps://www.jstor.org/stable/41721633.\n\n\nHünermund, Paul, and Beyers Louw. 2025. “On the Nuisance of\nControl Variables in Causal Regression Analysis.”\nOrganizational Research Methods 28 (1): 138–51. https://doi.org/10.1177/10944281231219274.\n\n\nJohnson, Jesse C, Brett Ashley Leeds, and Burcu Savun. 2024.\n“Alliances and Civil War Intervention.” International\nStudies Quarterly 68 (4): sqae128. https://doi.org/10.1093/isq/sqae128.",
     "crumbs": [
       "References"
+    ]
+  },
+  {
+    "objectID": "uncertainty_1.html",
+    "href": "uncertainty_1.html",
+    "title": "2  Uncertainty I",
+    "section": "",
+    "text": "2.1 Statistical significance\nOne concern when performing data analysis is the possibility of mistakenly coming to strong conclusions that do not replicate or do not reflect real patterns in the underlying population. Statistical theories of hypothesis testing and error analysis have been developed to quantify these possibilities in the context of inference and decision making.\nStatistical significance is conventionally defined as a p-value less than 0.05, relative to some null hypothesis or prespecified value that would indicate no effect present. For fitted regressions, this roughly corresponds to coefficient estimates being labeled as statistically significant if they are at least two standard errors from zero, or not statistically significant otherwise.\nSpeaking more generally, an estimate is said to be not statistically significant if the observed value could reasonably be explained by simple chance variation, much in the way that a sequence of 20 coin tosses might happen to come up 8 heads and 12 tails; we would say that this result is not statistically significantly different from chance. In that example, the observed proportion of heads is 0.40 but with a standard error of 0.11—thus, the data are less than two standard errors away from the null hypothesis of 50%.",
+    "crumbs": [
+      "<span class='chapter-number'>2</span>  <span class='chapter-title'>Uncertainty I</span>"
+    ]
+  },
+  {
+    "objectID": "uncertainty_1.html#hypothesis-testing-for-simple-comparisons",
+    "href": "uncertainty_1.html#hypothesis-testing-for-simple-comparisons",
+    "title": "2  Uncertainty I",
+    "section": "2.2 Hypothesis testing for simple comparisons",
+    "text": "2.2 Hypothesis testing for simple comparisons",
+    "crumbs": [
+      "<span class='chapter-number'>2</span>  <span class='chapter-title'>Uncertainty I</span>"
     ]
   }
 ]

@@ -279,4 +279,4 @@ plot_predictions(m, condition = "pcj") +
 
 ## Summary
 
-Linear regressions allow us to tease out relationships between our variables of interests. They allow us to explore pattens in the history of political behavior to inform our expectations about the future. Further, they lets us see if our theories appear to be playing out in the messy real world.
+Linear regressions allow us to tease out relationships between our variables of interests. They allow us to explore patterns in the history of political behavior to inform our expectations about the future. Further, they lets us see if our theories appear to be playing out in the messy real world.
